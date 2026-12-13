@@ -145,7 +145,6 @@ export const RoomList: React.FC<RoomListProps> = ({
       await fetchLastMessages(userRooms);
     } catch (error: unknown) {
       console.error("Error al cargar salas:", error);
-      setError("Error al cargar salas");
     } finally {
       // Ocultar el indicador de carga
       setLoading(false);
