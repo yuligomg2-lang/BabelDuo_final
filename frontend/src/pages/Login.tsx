@@ -83,7 +83,7 @@ const Login = ({ onUserUpdate }: LoginProps) => {
         displayName: data.user.username,
       };
 
-      console.log("Usuario recibido del backend:", data.user);
+      // console.log("Usuario recibido del backend:", data.user);
 
       //Guardar la sesion activa
       localStorage.setItem("babel_duo_user", JSON.stringify(user));

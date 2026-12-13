@@ -36,6 +36,7 @@ export default function ChatMessages({
 
         const previousDate =
           index > 0 ? getMessageDateInfo(messages[index - 1].createdAt) : null;
+
         return {
           message,
           dateLabel: currentDate?.label ?? "",
@@ -46,12 +47,13 @@ export default function ChatMessages({
       }),
     [messages],
   );
+
   return (
     <div
       ref={scrollRef}
       data-tour="chat-messages"
       className={`flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar relative transition-colors duration-300 ${
-        themeMode === "classic" ? "bg-[#efeae2]/85" : "bg-[#f4f3f0]"
+        themeMode === "classic" ? "bg-[#efeae2]/85" : "bg-[#F5F9FA]"
       }`}
       style={
         themeMode === "classic"
@@ -72,15 +74,15 @@ export default function ChatMessages({
                   className={`px-3 py-1 rounded-lg text-xs font-medium shadow-sm ${
                     themeMode === "classic"
                       ? "bg-[#e1f3fb] text-gray-600"
-                      : "bg-white text-gray-600"
+                      : "bg-[#EAF1F3] text-[#54656F]"
                   }`}
                 >
                   {dateLabel}
                 </span>
               </div>
             )}
+
             <MessageItem
-              key={message.id || (message as any)._id}
               message={message}
               user={user}
               roomMembers={roomMembers}

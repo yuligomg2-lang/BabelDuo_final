@@ -1,6 +1,14 @@
 import { motion } from "motion/react";
-import { Mail, Lock, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  CheckCircle2,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 import googleLogo from "../../assets/img/logogoogle.png";
+import { useState } from "react";
 
 /**
  * Propiedades que recibe el componente LoginForm
@@ -8,19 +16,15 @@ import googleLogo from "../../assets/img/logogoogle.png";
  * y ejecutar las diferentes opciones de autenticación.
  */
 interface LoginFormProps {
-  // Datos del formulario
   email: string;
   password: string;
-  // Estados de la interfaz
   loading: boolean;
   error: string | null;
   successMessage: string | null;
 
-  // Funciones para actualizar los campos del formulario
   setEmail: (value: string) => void;
   setPassword: (value: string) => void;
 
-  // Métodos de autenticación
   handleEmailSignIn: (e: React.FormEvent) => void;
   handleGoogleSignIn: () => void;
   handleGuestSignIn: () => void;
@@ -28,18 +32,14 @@ interface LoginFormProps {
   onRegister: () => void;
   onForgotPassword: () => void;
 
-  // Métodos para administrar los mensajes mostrados al usuario
   setError: (value: string | null) => void;
   setSuccessMessage: (value: string | null) => void;
 }
 
 /**
  * Componente encargado de mostrar el formulario de inicio de sesión.
- * Permite autenticarse mediante correo y contraseña, acceder
- * a las opciones de Google, invitado y recuperación de contraseña.
  */
 export default function LoginForm({
-  // Desestructuración de las propiedades recibidas
   email,
   password,
   loading,
@@ -55,11 +55,10 @@ export default function LoginForm({
   setError,
   setSuccessMessage,
 }: LoginFormProps) {
+  // Controla la visibilidad de la contraseña
+  const [showPassword, setShowPassword] = useState(false);
+
   return (
-    /**
-     * Contenedor animado del formulario mediante Motion.
-     * Controla la animación de entrada y salida del Login.
-     */
     <motion.div
       key="login-form"
       initial={{ opacity: 0, x: 15 }}
@@ -68,20 +67,21 @@ export default function LoginForm({
       transition={{ duration: 0.2 }}
       className="w-full"
     >
-      {/* Título y descripción del formulario */}
-      <h2 className="text-xl sm:text-2xl font-extrabold text-[#0a3d70] tracking-tight font-display mb-1 text-left">
-        Welcome Back
+      {/* Título y descripción */}
+      <h2 className="text-xl sm:text-2xl font-extrabold text-[#174A5B] tracking-tight font-display mb-1 text-left">
+        Bienvenido de nuevo
       </h2>
-      <p className="text-xs text-gray-400 mb-6 font-medium text-left">
-        Sign in to your account below.
+
+      <p className="text-xs text-[#64748B] mb-6 font-medium text-left">
+        Inicia sesión en tu cuenta.
       </p>
 
-      {/* Formulario principal de inicio de sesión */}
+      {/* Formulario principal */}
       <form
         onSubmit={handleEmailSignIn}
         className="flex flex-col w-full text-left"
       >
-        {/* Mensaje de éxito mostrado después de una acción completada */}
+        {/* Mensaje de éxito */}
         {successMessage && (
           <div className="mb-4 p-3.5 bg-emerald-50 border border-emerald-100 text-emerald-800 text-xs rounded-2xl flex items-center gap-2 font-semibold">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
@@ -89,7 +89,7 @@ export default function LoginForm({
           </div>
         )}
 
-        {/* Mensaje de error mostrado durante la autenticación */}
+        {/* Mensaje de error */}
         {error && (
           <div className="mb-4 p-3.5 bg-red-50 border border-red-100 text-red-700 text-xs rounded-2xl flex items-center gap-2 font-semibold animate-pulse">
             <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
@@ -97,35 +97,54 @@ export default function LoginForm({
           </div>
         )}
 
-        {/* Campo para ingresar el correo electrónico */}
+        {/* Campo de correo electrónico */}
         <div className="relative mb-3.5">
-          <Mail className="w-4.5 h-4.5 text-gray-400 absolute left-4.5 top-1/2 -translate-y-1/2 stroke-[1.5]" />
+          <Mail className="w-4.5 h-4.5 text-[#64748B] absolute left-4.5 top-1/2 -translate-y-1/2 stroke-[1.5]" />
+
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email address"
-            className="w-full pl-12 pr-5 py-3 bg-white border border-gray-200/80 rounded-full text-xs sm:text-sm outline-none focus:border-[#0a3d70] focus:ring-1 focus:ring-[#0a3d70]/30 transition-all text-gray-800 font-medium placeholder-gray-400 shadow-sm hover:border-gray-300"
+            placeholder="Correo electrónico"
+            className="w-full pl-12 pr-5 py-3 bg-white border border-[#DCE9ED] rounded-full text-xs sm:text-sm outline-none focus:border-[#327A8C] focus:ring-1 focus:ring-[#327A8C]/25 transition-all text-[#174A5B] font-medium placeholder-[#94A3B8] shadow-sm hover:border-[#B8CDD4]"
             required
             disabled={loading}
           />
         </div>
 
-        {/* Campo para ingresar la contraseña */}
+        {/* Campo de contraseña */}
         <div className="relative">
-          <Lock className="w-4.5 h-4.5 text-gray-400 absolute left-4.5 top-1/2 -translate-y-1/2 stroke-[1.5]" />
+          <Lock className="w-4.5 h-4.5 text-[#64748B] absolute left-4.5 top-1/2 -translate-y-1/2 stroke-[1.5]" />
+
           <input
-            type="password"
+            type={showPassword ? "text" : "password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className="w-full pl-12 pr-5 py-3 bg-white border border-gray-200/80 rounded-full text-xs sm:text-sm outline-none focus:border-[#0a3d70] focus:ring-1 focus:ring-[#0a3d70]/30 transition-all text-gray-800 font-medium placeholder-gray-400 shadow-sm hover:border-gray-300"
+            placeholder="Contraseña"
+            className="w-full pl-12 pr-12 py-3 bg-white border border-[#DCE9ED] rounded-full text-xs sm:text-sm outline-none focus:border-[#327A8C] focus:ring-1 focus:ring-[#327A8C]/25 transition-all text-[#174A5B] font-medium placeholder-[#94A3B8] shadow-sm hover:border-[#B8CDD4]"
             required
             disabled={loading}
           />
+
+          {/* Mostrar u ocultar contraseña */}
+          <button
+            type="button"
+            onClick={() => setShowPassword(!showPassword)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#245B70] transition-colors cursor-pointer"
+            aria-label={
+              showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+            }
+            title={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+          >
+            {showPassword ? (
+              <EyeOff className="w-4.5 h-4.5" />
+            ) : (
+              <Eye className="w-4.5 h-4.5" />
+            )}
+          </button>
         </div>
 
-        {/* Enlace para cambiar al formulario de recuperación de contraseña */}
+        {/* Recuperación de contraseña */}
         <div className="flex justify-end mt-2.5 mb-5">
           <button
             type="button"
@@ -137,55 +156,57 @@ export default function LoginForm({
             className="text-xs font-bold text-[#ff6000] hover:text-[#e05300] hover:underline cursor-pointer transition-colors"
             disabled={loading}
           >
-            Forgot password?
+            ¿Olvidaste tu contraseña?
           </button>
         </div>
 
+        {/* Botón de inicio de sesión */}
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-3 bg-[#0a3d70] text-white font-bold rounded-full text-xs sm:text-sm hover:bg-[#082a4d] active:scale-[0.98] transition-all shadow-md shadow-[#0a3d70]/15 flex items-center justify-center gap-2 disabled:opacity-50"
+          className="w-full py-3 bg-[#245B70] text-white font-bold rounded-full text-xs sm:text-sm hover:bg-[#174A5B] active:scale-[0.98] transition-all shadow-md shadow-[#245B70]/20 flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          {loading ? "Logging in..." : "Login"}
+          {loading ? "Iniciando sesión..." : "Iniciar sesión"}
         </button>
 
-        {/* Separador entre métodos de autenticación */}
+        {/* Separador */}
         <div className="relative my-4 flex items-center justify-center">
           <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-100"></div>
+            <div className="w-full border-t border-[#E5EEF1]"></div>
           </div>
-          <span className="relative px-3 bg-white text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-            or
+
+          <span className="relative px-3 bg-white text-[10px] text-[#94A3B8] font-bold uppercase tracking-wider">
+            o
           </span>
         </div>
 
-        {/* Botón para iniciar sesión con Google (pendiente de implementación) */}
+        {/* Inicio de sesión con Google */}
         <button
           type="button"
           onClick={handleGoogleSignIn}
           disabled={loading}
-          className="w-full py-2.5 bg-white border border-gray-200/95 text-gray-600 rounded-full font-bold flex items-center justify-center gap-2.5 hover:bg-gray-50 active:scale-[0.98] transition-all text-xs sm:text-sm shadow-sm cursor-pointer hover:border-gray-300"
+          className="w-full py-2.5 bg-white border border-[#DCE9ED] text-[#475569] rounded-full font-bold flex items-center justify-center gap-2.5 hover:bg-[#F5F9FA] active:scale-[0.98] transition-all text-xs sm:text-sm shadow-sm cursor-pointer hover:border-[#B8CDD4]"
         >
           <img src={googleLogo} alt="Google" className="w-5 h-5" />
-          Continue with Google
+          Continuar con Google
         </button>
 
-        {/* Botón para continuar como usuario invitado */}
+        {/* Acceso como invitado */}
         <div className="text-center mt-4">
           <button
             type="button"
             onClick={handleGuestSignIn}
             disabled={loading}
-            className="text-xs font-semibold text-gray-500 hover:text-[#0a3d70] hover:underline cursor-pointer transition-colors"
+            className="text-xs font-semibold text-[#64748B] hover:text-[#245B70] hover:underline cursor-pointer transition-colors"
           >
-            Continue as Guest
+            Continuar como invitado
           </button>
         </div>
 
-        {/* Enlace para cambiar al formulario de registro */}
+        {/* Registro */}
         <div className="text-center mt-5">
-          <p className="text-xs text-gray-400 font-semibold direct-action">
-            Don't have an account?{" "}
+          <p className="text-xs text-[#64748B] font-semibold direct-action">
+            ¿No tienes una cuenta?{" "}
             <button
               type="button"
               onClick={() => {
@@ -196,7 +217,7 @@ export default function LoginForm({
               className="text-[#ff6000] font-bold hover:text-[#e05300] hover:underline transition-all cursor-pointer"
               disabled={loading}
             >
-              Create an account
+              Crear una cuenta
             </button>
           </p>
         </div>

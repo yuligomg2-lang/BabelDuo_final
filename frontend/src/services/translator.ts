@@ -35,6 +35,9 @@ export async function translateMessage(
 
   const Translator = window.Translator;
 
+  console.log("API Translator disponible:", Boolean(Translator));
+  console.log("Navegador:", navigator.userAgent);
+
   if (!Translator) {
     throw new Error("Este navegador no admite la API Translator.");
   }

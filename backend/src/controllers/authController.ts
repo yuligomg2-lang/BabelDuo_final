@@ -83,7 +83,8 @@ export const login = async (req: Request, res: Response) => {
     // 4. Verificar que el usuario exista
     if (!user) {
       return res.status(401).json({
-        message: "Correo electrónico o contraseña incorrectos.",
+        message:
+          "No existe una cuenta asociada a este correo electrónico. Verifica tus datos o crea una cuenta.",
       });
     }
 
@@ -100,7 +101,8 @@ export const login = async (req: Request, res: Response) => {
     // 7. Verificar que la contraseña sea correcta
     if (!passwordMatch) {
       return res.status(401).json({
-        message: "Correo electrónico o contraseña incorrectos.",
+        message:
+          "La contraseña ingresada no es correcta. Inténtalo nuevamente.",
       });
     }
 

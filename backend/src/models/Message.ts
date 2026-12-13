@@ -13,6 +13,11 @@ const messageSchema = new mongoose.Schema({
     required: true,
   },
 
+  clientMessageId: {
+    type: String,
+    trim: true,
+  },
+
   senderName: {
     type: String,
     required: true,
@@ -56,5 +61,16 @@ const messageSchema = new mongoose.Schema({
     default: false,
   },
 });
+
+// Evitar mensajes duplicados del mismo usuario
+messageSchema.index(
+  { senderId: 1, clientMessageId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      clientMessageId: { $type: "string" },
+    },
+  },
+);
 
 export default mongoose.model("Message", messageSchema);

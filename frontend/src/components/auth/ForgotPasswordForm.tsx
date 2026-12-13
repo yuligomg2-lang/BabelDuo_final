@@ -56,10 +56,10 @@ export default function ForgotPasswordForm({
     >
       {/* Título y descripción del formulario */}
       <h2 className="text-xl sm:text-2xl font-extrabold text-[#0a3d70] tracking-tight font-display mb-1 text-left">
-        Recover Password
+        Recuperar contraseña
       </h2>
       <p className="text-xs text-gray-400 mb-6 font-medium text-left">
-        Enter your email below to receive reset instructions.
+        Ingresa tu correo electrónico para recibir instrucciones de recuperación
       </p>
 
       {/* Formulario para solicitar la recuperación de la contraseña */}
@@ -82,7 +82,7 @@ export default function ForgotPasswordForm({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email address"
+            placeholder="Correo electrónico"
             className="w-full pl-12 pr-5 py-3 bg-white border border-gray-200/90 rounded-full text-xs sm:text-sm outline-none focus:border-[#0a3d70] focus:ring-1 focus:ring-[#0a3d70]/30 transition-all text-gray-800 font-medium placeholder-gray-400 shadow-sm hover:border-gray-300"
             required
             disabled={loading}
@@ -95,7 +95,7 @@ export default function ForgotPasswordForm({
           disabled={loading}
           className="w-full py-3 bg-[#0a3d70] text-white font-bold rounded-full text-xs sm:text-sm hover:bg-[#082a4d] active:scale-[0.98] transition-all shadow-md shadow-[#0a3d70]/15 flex items-center justify-center gap-2"
         >
-          {loading ? "Sending..." : "Send Recovery Details"}
+          {loading ? "Enviando..." : "Enviar instrucciones"}
         </button>
 
         <div className="text-center mt-6">
@@ -110,7 +110,7 @@ export default function ForgotPasswordForm({
             className="text-xs font-bold text-[#ff6000] hover:text-[#e05300] hover:underline transition-all flex items-center justify-center gap-1.5 mx-auto cursor-pointer"
             disabled={loading}
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Login
+            <ArrowLeft className="w-4 h-4" /> Volver al inicio de sesión
           </button>
         </div>
       </form>

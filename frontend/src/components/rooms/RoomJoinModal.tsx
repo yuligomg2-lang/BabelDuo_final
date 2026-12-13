@@ -6,6 +6,7 @@ interface RoomJoinModalProps {
   loading: boolean;
   joinCode: string;
   setJoinCode: (value: string) => void;
+  error: string | null;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }
@@ -14,6 +15,7 @@ const RoomJoinModal: React.FC<RoomJoinModalProps> = ({
   loading,
   joinCode,
   setJoinCode,
+  error,
   onClose,
   onSubmit,
 }) => {
@@ -54,6 +56,14 @@ const RoomJoinModal: React.FC<RoomJoinModalProps> = ({
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
               />
+              {error && (
+                <p
+                  role="alert"
+                  className="mt-2 text-sm text-red-600 text-center font-medium"
+                >
+                  {error}
+                </p>
+              )}
             </div>
           </div>
 

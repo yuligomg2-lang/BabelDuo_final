@@ -212,7 +212,7 @@ export const joinRoom = async (req: Request, res: Response) => {
     // Verificar que la sala exista
     if (!room) {
       return res.status(400).json({
-        message: "El código de invitacin no es válido.",
+        message: "El código de invitación no es válido.",
       });
     }
 

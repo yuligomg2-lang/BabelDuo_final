@@ -5,7 +5,6 @@ import { LogOut, Settings as SettingsIcon } from "lucide-react";
 
 interface HeaderAuthProps {
   user: UserProfile;
-
   showSettings: boolean;
   language: string;
   interests: string;
@@ -20,39 +19,30 @@ interface HeaderAuthProps {
 }
 
 /**
- * Funcion para calcular el tiempo restante antes de que expire la sesión de un usuario invitado.
- * Si la sesión ya expiró, devuelve el texto "Expirada".
- *
- * @returns Tiempo restante en días, horas o minutos.
+ * Calcula el tiempo restante antes de que expire
+ * la sesión de un usuario invitado.
  */
 const getRemainingTime = (user: UserProfile) => {
-  // Si el usuario no tiene fecha de expiración, no se muestra nada
   if (!user.expiresAt) return "";
 
-  // Diferencia entre la fecha de expiración y la fecha actual
   const diff = new Date(user.expiresAt).getTime() - Date.now();
 
-  // La sesión ya expiró
   if (diff <= 0) {
     return "Expirada";
   }
 
-  // Conversión del tiempo restante
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
 
-  // Mostrar días cuando falte más de uno
   if (days > 0) {
     return `${days} d ${hours} h`;
   }
 
-  // Mostrar horas cuando falte menos de un día
   if (hours > 0) {
     return `${hours} h`;
   }
 
-  // Mostrar minutos cuando falte menos de una hora
   return `${minutes} min`;
 };
 
@@ -71,62 +61,66 @@ export default function HeaderAuth({
   return (
     <div className="relative">
       {/* Encabezado del usuario autenticado */}
-      <div className="h-24 flex items-center gap-4 bg-white px-4 border-b border-gray-200/60 ">
-        {/* Avatar del usuario o imagen generada automáticamente */}
+      <div className="flex items-center gap-4 bg-white px-4 py-3 border-b border-[#DCE7EB]">
+        {/* Avatar del usuario */}
         <img
           src={
             user.photoURL ||
-            `https://ui-avatars.com/api/?name=${encodeURIComponent(user.displayName)}&background=0a3d70&color=ffffff`
+            `https://ui-avatars.com/api/?name=${encodeURIComponent(
+              user.displayName,
+            )}&background=245B70&color=ffffff`
           }
-          className="w-11 h-11 rounded-xl border border-gray-100 object-cover"
+          className="w-11 h-11 rounded-xl border border-[#DCE7EB] object-cover"
           alt={user.displayName}
           referrerPolicy="no-referrer"
         />
 
-        {/* Información principal del usuario */}
+        {/* Información del usuario */}
         <div className="flex-1 min-w-0 text-left">
-          {/* Nombre del usuario */}
-          <p className="text-base font-bold text-gray-900 truncate">
+          <p className="text-base font-bold text-[#174A5B] truncate">
             {user.displayName}
           </p>
 
-          {/* Idioma seleccionado y estado de invitado */}
           <div className="flex items-center gap-1.5 mt-1.5">
             {/* Idioma preferido */}
-            <span className="text-[11px] bg-[#edf3f8] text-[#0a3d70] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+            <span className="text-[11px] bg-[#EAF1F3] text-[#245B70] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
               {user.language}
             </span>
 
-            {/* Etiqueta mostrada únicamente para usuarios invitados */}
+            {/* Estado de usuario invitado */}
             {user.isGuest && (
-              <span className="text-[11px] bg-[#fff0eb] text-[#ff6000] font-extrabold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+              <span className="text-[11px] bg-[#F1F5F7] text-[#64748B] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
                 Guest • ⏱ {getRemainingTime(user)}
               </span>
             )}
           </div>
         </div>
 
-        {/* Botón para abrir o cerrar el panel de configuración */}
+        {/* Configuración */}
         <button
+          type="button"
           data-tour="settings-button"
           onClick={() => setShowSettings(!showSettings)}
-          className="p-1.5 text-gray-400 hover:text-[#0a3d70] transition-colors rounded-lg hover:bg-gray-50"
-          aria-label="Toggle user settings"
+          className="p-1.5 text-[#64748B] hover:text-[#245B70] transition-colors rounded-lg hover:bg-[#EAF1F3]"
+          aria-label="Configuración"
+          title="Configuración"
         >
           <SettingsIcon className="w-5 h-5" />
         </button>
 
-        {/* Botón para cerrar la sesión del usuario */}
+        {/* Cerrar sesión */}
         <button
+          type="button"
           onClick={handleSignOut}
-          className="p-1.5 text-gray-400 hover:text-red-500 transition-colors rounded-lg hover:bg-red-50"
-          aria-label="Sign out"
+          className="p-1.5 text-[#64748B] hover:text-red-600 transition-colors rounded-lg hover:bg-red-50"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
         >
-          <LogOut className="w-4.5 h-4.5" />
+          <LogOut className="w-[18px] h-[18px]" />
         </button>
       </div>
 
-      {/* Panel desplegable con la configuración del perfil */}
+      {/* Panel de configuración */}
       <AnimatePresence>
         {showSettings && (
           <motion.div
@@ -134,25 +128,25 @@ export default function HeaderAuth({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 8 }}
-            className="absolute top-full right-0 mt-2.5 w-68 bg-white rounded-2xl shadow-xl border border-gray-200/80 p-4.5 z-50 text-left"
+            className="absolute top-full right-0 mt-2.5 w-68 bg-white rounded-2xl shadow-xl border border-[#DCE7EB] p-4.5 z-50 text-left"
           >
-            {/* Título del panel de configuración */}
-            <h3 className="font-extrabold text-[#0a3d70] font-display text-sm mb-3">
+            <h3 className="font-extrabold text-[#174A5B] font-display text-sm mb-3">
               Configuración de Perfil
             </h3>
 
-            {/* Formulario de configuración del usuario */}
+            {/* Formulario de configuración */}
             <div className="flex flex-col gap-3.5 mb-4">
-              {/* Selección del idioma preferido */}
+              {/* Idioma */}
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">
+                <label className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-1 block">
                   Idioma de preferencia
                 </label>
+
                 <select
                   data-tour="settings-language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full p-2.5 border border-gray-200 rounded-xl text-xs bg-gray-50 focus:bg-white focus:outline-none focus:border-[#0a3d70] font-semibold text-gray-700"
+                  className="w-full p-2.5 border border-[#DCE7EB] rounded-xl text-xs bg-[#F5F9FA] focus:bg-white focus:outline-none focus:border-[#245B70] focus:ring-2 focus:ring-[#245B70]/10 font-semibold text-[#334155]"
                 >
                   {LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
@@ -162,37 +156,38 @@ export default function HeaderAuth({
                 </select>
               </div>
 
-              {/* Campo para editar los intereses del usuario */}
+              {/* Intereses */}
               <div>
-                <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">
+                <label className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-1 block">
                   Intereses (Separados por coma)
                 </label>
+
                 <input
                   type="text"
                   value={interests}
                   onChange={(e) => setInterests(e.target.value)}
                   placeholder="Tecnología, Cine, Viajes..."
-                  className="w-full p-2.5 border border-gray-200 rounded-xl text-xs bg-gray-50/50 focus:bg-white focus:outline-none focus:border-[#0a3d70] font-semibold text-gray-700 placeholder-gray-400"
+                  className="w-full p-2.5 border border-[#DCE7EB] rounded-xl text-xs bg-[#F5F9FA] focus:bg-white focus:outline-none focus:border-[#245B70] focus:ring-2 focus:ring-[#245B70]/10 font-semibold text-[#334155] placeholder-[#94A3B8]"
                 />
               </div>
             </div>
 
             {/* Acciones del formulario */}
             <div className="flex gap-2">
-              {/* Cerrar el panel sin guardar cambios */}
               <button
+                type="button"
                 onClick={() => setShowSettings(false)}
-                className="flex-1 py-2 border border-gray-200 text-gray-500 rounded-full text-xs font-bold hover:bg-gray-50 active:scale-95 transition-all cursor-pointer text-center block"
+                className="flex-1 py-2 border border-[#DCE7EB] text-[#64748B] rounded-full text-xs font-bold hover:bg-[#F5F9FA] active:scale-95 transition-all cursor-pointer text-center"
               >
                 Cancelar
               </button>
 
-              {/* Guardar la configuración del perfil */}
               <button
+                type="button"
                 data-tour="settings-save"
                 onClick={handleSaveSettings}
                 disabled={loading}
-                className="flex-1 py-2 bg-[#0a3d70] text-white rounded-full text-xs font-bold hover:bg-[#082a4d] active:scale-95 transition-all cursor-pointer text-center block disabled:opacity-50"
+                className="flex-1 py-2 bg-[#245B70] text-white rounded-full text-xs font-bold hover:bg-[#174A5B] active:scale-95 transition-all cursor-pointer text-center disabled:opacity-50"
               >
                 {loading ? "Guardando..." : "Guardar"}
               </button>

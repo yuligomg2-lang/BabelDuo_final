@@ -24,6 +24,7 @@ const MainLayout = ({ user, onUserUpdate }: MainLayoutProps) => {
   const [showTour, setShowTour] = useState(() => {
     return localStorage.getItem(tourStorageKey) !== "true";
   });
+
   const [language, setLanguage] = useState(user?.language || "es");
   const [interests, setInterests] = useState(user?.interests?.join(", ") || "");
 
@@ -93,7 +94,6 @@ const MainLayout = ({ user, onUserUpdate }: MainLayoutProps) => {
   };
 
   const handleSelectRoom = (room: Room) => {
-    console.log("Sala seleccionada:", room);
     setSelectedRoom(room);
   };
 
@@ -105,18 +105,24 @@ const MainLayout = ({ user, onUserUpdate }: MainLayoutProps) => {
   };
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden">
+    <div className="flex flex-col md:flex-row h-[100dvh] w-full overflow-hidden">
       {/* Barra lateral de herramientas */}
-      <SidebarTools
-        onStartTour={() => setShowTour(true)}
-        onOpenProfile={() => setShowSettings(true)}
-      />
+      <div
+        className={`${
+          selectedRoom ? "hidden md:flex" : "flex"
+        } order-last md:order-none shrink-0`}
+      >
+        <SidebarTools
+          onStartTour={() => setShowTour(true)}
+          onOpenProfile={() => setShowSettings(true)}
+        />
+      </div>
 
       {/* Columna de salas y perfil */}
       <div
         className={`${
           selectedRoom ? "hidden md:flex" : "flex"
-        } flex-1 min-w-0 md:flex-none md:w-[380px] h-full border-r border-gray-200 flex-col bg-white`}
+        } flex-1 min-w-0 min-h-0 md:flex-none md:w-[400px] h-full border-r border-gray-200 flex-col bg-white`}
       >
         <div className="shrink-0">
           <HeaderAuth
@@ -133,7 +139,7 @@ const MainLayout = ({ user, onUserUpdate }: MainLayoutProps) => {
           />
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto">
           <RoomList
             user={user}
             onSelectRoom={handleSelectRoom}
@@ -148,7 +154,7 @@ const MainLayout = ({ user, onUserUpdate }: MainLayoutProps) => {
       <div
         className={`${
           selectedRoom ? "flex" : "hidden md:flex"
-        } flex-1 min-w-0 h-full bg-[#efeae2] overflow-hidden`}
+        } flex-1 min-w-0 min-h-0 h-full bg-[#efeae2] overflow-hidden`}
       >
         {selectedRoom ? (
           <ChatRoom

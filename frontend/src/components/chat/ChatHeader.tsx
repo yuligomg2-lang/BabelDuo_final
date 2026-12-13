@@ -1,4 +1,5 @@
 import {
+  ChevronDown,
   ChevronLeft,
   Info,
   Loader2,
@@ -11,19 +12,6 @@ import type React from "react";
 import type { Room, OnlineUser } from "../../types";
 import { useState } from "react";
 
-/**
- * Propiedades necesarias para renderizar el encabezado del chat.
- *
- * - room: Información de la sala/conversación actual.
- * - isOwner: Determina si el usuario actual es propietario de la sala.
- * - isSidebarOpen: Controla el estado del panel lateral de información.
- * - loadingAction: Indica si existe una acción en proceso.
- * - onBack: Regresa a la lista de conversaciones.
- * - onShare: Comparte la sala actual.
- * - onToggleSidebar: Abre o cierra el panel lateral.
- * - onDeleteRoom: Elimina la sala si el usuario tiene permisos.
- * - onLeaveRoom: Permite abandonar la sala.
- */
 interface ChatHeaderProps {
   room: Room;
   isOwner: boolean;
@@ -37,9 +25,6 @@ interface ChatHeaderProps {
   onlineUsers: OnlineUser[];
 }
 
-/**
- * Encabezado principal del chat.
- */
 const ChatHeader: React.FC<ChatHeaderProps> = ({
   room,
   onlineUsers,
@@ -53,69 +38,91 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
   onLeaveRoom,
 }) => {
   const [showOnlineUsers, setShowOnlineUsers] = useState(false);
+
   return (
-    <div className="p-3 bg-[#e7ecee] border-gray-205/30 flex items-center justify-between pointer-events-auto select-none">
-      <div className="flex items-center gap-3">
-        {/* Botón para regresar al listado de salas */}
+    <div className="px-4 py-3 bg-[#F5F9FA] border-b border-[#DCE7EB] flex items-center justify-between pointer-events-auto select-none shrink-0">
+      {/* Información de la sala */}
+      <div className="flex items-center gap-3 min-w-0">
+        {/* Botón para regresar */}
         <button
+          type="button"
           onClick={onBack}
-          className="p-2 -ml-1 text-gray-500 hover:text-[#0a3d70] outline-none transition-colors"
+          aria-label="Volver a las salas"
+          title="Volver a las salas"
+          className="p-2 -ml-1 text-[#64748B] hover:text-[#245B70] hover:bg-[#EAF1F3] rounded-full outline-none transition-colors shrink-0"
         >
-          <ChevronLeft className="w-5 h-5" />
+          <ChevronLeft className="w-5 h-5" strokeWidth={2.2} />
         </button>
 
-        {/* Avatar generado automáticamente con las iniciales de la sala */}
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#005c53]/10 to-[#ff6000]/10 flex items-center justify-center font-bold text-[#005c53] text-xs shrink-0 select-none">
+        {/* Avatar de la sala */}
+        <div className="w-10 h-10 rounded-full bg-[#245B70] flex items-center justify-center font-semibold text-white text-xs shrink-0 select-none shadow-sm">
           {room.name ? room.name.slice(0, 2).toUpperCase() : "BD"}
         </div>
 
+        {/* Nombre y usuarios conectados */}
         <div className="min-w-0">
           <h2
             data-tour="chat-room-name"
-            className="font-bold text-gray-800 leading-tight text-sm flex items-center gap-2 truncate"
+            className="font-semibold text-[#174A5B] leading-tight text-sm flex items-center gap-2 truncate"
           >
-            {room.name}
+            <span className="truncate">{room.name}</span>
+
             {isOwner && (
-              <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
+              <Sparkles
+                className="w-3.5 h-3.5 text-[#327A8C] shrink-0"
+                strokeWidth={2}
+              />
             )}
           </h2>
+
+          {/* Usuarios conectados */}
           <div className="relative">
             <button
               data-tour="chat-online-users"
               type="button"
               onClick={() => setShowOnlineUsers((previous) => !previous)}
-              className="flex items-center gap-1.5 text-[11px] text-[#005c53] font-bold hover:opacity-80 transition-opacity"
+              aria-expanded={showOnlineUsers}
+              className="flex items-center gap-1.5 text-xs text-green-700 font-semibold hover:text-green-800 transition-colors mt-1"
             >
-              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-green-600 animate-pulse" />
               {onlineUsers.length} en línea
-              <span className="text-[9px]">{showOnlineUsers ? "▲" : "▼"}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  showOnlineUsers ? "rotate-180" : ""
+                }`}
+              />
             </button>
 
+            {/* Lista de usuarios conectados */}
             {showOnlineUsers && (
-              <div className="absolute left-0 top-full mt-2 w-52 bg-white rounded-xl shadow-lg border border-gray-200 z-50 overflow-hidden">
-                <div className="px-3 py-2 border-b border-gray-100">
-                  <p className="text-xs font-bold text-gray-700">
+              <div className="absolute left-0 top-full mt-3 w-60 bg-white rounded-2xl shadow-xl border border-[#E5EEF1] z-50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#E5EEF1] bg-[#F5F9FA]">
+                  <p className="text-[13px] font-semibold text-[#174A5B]">
                     Personas conectadas
+                  </p>
+
+                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                    {onlineUsers.length} participantes en línea
                   </p>
                 </div>
 
                 {onlineUsers.length > 0 ? (
-                  <div className="max-h-52 overflow-y-auto">
+                  <div className="max-h-52 overflow-y-auto p-2">
                     {onlineUsers.map((onlineUser) => (
                       <div
                         key={onlineUser.userId}
-                        className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[#F5F9FA] transition-colors"
                       >
-                        <span className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
+                        <span className="w-2 h-2 rounded-full bg-[#2F9D8F] shrink-0" />
 
-                        <span className="text-xs text-gray-700 font-medium truncate">
+                        <span className="text-xs text-[#174A5B] font-medium truncate">
                           {onlineUser.userName}
                         </span>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="px-3 py-3 text-xs text-gray-400">
+                  <p className="px-4 py-4 text-xs text-[#64748B]">
                     No hay personas conectadas.
                   </p>
                 )}
@@ -125,53 +132,58 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 pr-1 md:pr-2">
-        {/* Botón para compartir el código de invitación */}
+      {/* Acciones del encabezado */}
+      <div className="flex items-center gap-1.5 pl-2 shrink-0">
+        {/* Compartir sala */}
         <button
           data-tour="chat-share"
           type="button"
           title="Compartir sala (Código de invitación)"
+          aria-label="Compartir sala"
           onClick={onShare}
-          className="p-1.5 text-[#005c53] hover:bg-gray-200/40 rounded-lg transition-all"
+          className="p-2 text-[#245B70] hover:bg-[#EAF1F3] hover:text-[#174A5B] rounded-xl transition-all"
         >
-          <Share2 className="w-[18px] h-[18px] stroke-[2]" />
+          <Share2 className="w-[18px] h-[18px]" strokeWidth={2} />
         </button>
 
-        {/* Botón para eliminar la sala (propietario) o salir de ella (participante) */}
+        {/* Eliminar o salir de la sala */}
         {isOwner ? (
           <button
             data-tour="chat-delete-room"
             type="button"
-            title="Eliminar Sala"
+            title="Eliminar sala"
+            aria-label="Eliminar sala"
             onClick={onDeleteRoom}
             disabled={loadingAction}
-            className="p-1.5 text-red-650 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+            className="p-2 text-[#64748B] hover:bg-red-50 hover:text-red-600 rounded-xl transition-all disabled:opacity-50"
           >
             {loadingAction ? (
               <Loader2 className="w-[18px] h-[18px] animate-spin" />
             ) : (
-              <Trash2 className="w-[18px] h-[18px] stroke-[2]" />
+              <Trash2 className="w-[18px] h-[18px]" strokeWidth={2} />
             )}
           </button>
         ) : (
           <button
             data-tour="chat-room-action"
             type="button"
-            title="Salir de la Sala"
+            title="Salir de la sala"
+            aria-label="Salir de la sala"
             onClick={onLeaveRoom}
             disabled={loadingAction}
-            className="p-1.5 text-red-650 hover:bg-red-50 rounded-lg transition-all disabled:opacity-50"
+            className="p-2 text-red-500 hover:bg-red-50 hover:text-red-600 rounded-xl transition-all disabled:opacity-50"
           >
             {loadingAction ? (
               <Loader2 className="w-[18px] h-[18px] animate-spin" />
             ) : (
-              <LogOut className="w-[18px] h-[18px] stroke-[2]" />
+              <LogOut className="w-[18px] h-[18px]" strokeWidth={2} />
             )}
           </button>
         )}
 
-        <div className="w-[1px] h-4 bg-gray-300 mx-1 hidden md:block" />
-        {/* Mostrar u ocultar el panel lateral */}
+        <div className="w-px h-6 bg-[#DCE7EB] mx-1 hidden md:block" />
+
+        {/* Panel lateral de información */}
         <button
           data-tour="chat-info"
           type="button"
@@ -179,13 +191,16 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
           title={
             isSidebarOpen ? "Ocultar panel lateral" : "Mostrar panel lateral"
           }
-          className={`p-1.5 rounded-lg transition-all hidden md:block ${
+          aria-label={
+            isSidebarOpen ? "Ocultar información" : "Mostrar información"
+          }
+          className={`p-2 rounded-xl transition-all hidden md:block ${
             isSidebarOpen
-              ? "text-[#005c53] bg-[#005c53]/5"
-              : "text-gray-500 hover:bg-gray-200/40"
+              ? "text-[#245B70] bg-[#EAF1F3]"
+              : "text-[#64748B] hover:text-[#245B70] hover:bg-[#EAF1F3]"
           }`}
         >
-          <Info className="w-[19px] h-[19px] stroke-[2]" />
+          <Info className="w-[19px] h-[19px]" strokeWidth={2} />
         </button>
       </div>
     </div>

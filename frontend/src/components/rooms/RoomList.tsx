@@ -39,9 +39,9 @@ export const RoomList: React.FC<RoomListProps> = ({
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
-  const [, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isJoinModalOpen, setIsJoinModalOpen] = useState(false);
+  const [joinError, setJoinError] = useState<string | null>(null);
   const [joinCode, setJoinCode] = useState("");
   const [newRoom, setNewRoom] = useState<NewRoom>({
     name: "",
@@ -290,6 +290,9 @@ export const RoomList: React.FC<RoomListProps> = ({
     // Verificar que el usuario haya escrito un código
     if (!joinCode.trim()) return;
 
+    // Limpiar errores anteriores
+    setJoinError(null);
+
     try {
       // Mostrar indicador de carga
       setLoading(true);
@@ -309,19 +312,14 @@ export const RoomList: React.FC<RoomListProps> = ({
       // Convertir la respuesta del backend
       const data = await response.json();
 
-      console.log("Datos enviados:", {
-        inviteCode: joinCode.trim(),
-        userId: user.id,
-      });
-
       console.log("Respuesta del servidor:", data);
 
       // Verificar si la petición fue exitosa
       if (!response.ok) {
-        throw new Error(data.message || "No fue posible obtener las sala.");
+        throw new Error(data.message || "No fue posible obtener la sala.");
       }
 
-      // Obtener la sala actualizda
+      // Obtener la sala actualizada
       const room: Room = data.room;
 
       // Agregar la sala al listado local
@@ -342,9 +340,19 @@ export const RoomList: React.FC<RoomListProps> = ({
 
       // Seleccionar la sala para abrir la conversación
       onSelectRoom(room);
-    } catch (error: any) {
-      // Mostrar el mensaje de error correspondiente
-      setError(error.message || "Error al unirse a la sala.");
+    } catch (error: unknown) {
+      // Registrar el error para facilitar su diagnóstico
+      console.error("Error al unirse a la sala:", error);
+
+      // Obtener un mensaje comprensible
+      let message = "Error al unirse a la sala.";
+
+      if (error instanceof Error) {
+        message = error.message;
+      }
+
+      // Mostrar el error en el formulario
+      setJoinError(message);
     } finally {
       // Ocultar el indicador de carga
       setLoading(false);
@@ -452,8 +460,6 @@ export const RoomList: React.FC<RoomListProps> = ({
 
       if (!message?.roomId) return;
 
-      console.log("📤 Mensaje enviado por mí:", message);
-
       // Actualizar inmediatamente el último mensaje
       setLastMessages((prev) => ({
         ...prev,
@@ -480,7 +486,10 @@ export const RoomList: React.FC<RoomListProps> = ({
       <RoomSearch
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
-        onJoin={() => setIsJoinModalOpen(true)}
+        onJoin={() => {
+          setJoinError(null);
+          setIsJoinModalOpen(true);
+        }}
         onCreate={() => setIsModalOpen(true)}
         isGuest={user.isGuest ?? false}
       />
@@ -513,8 +522,15 @@ export const RoomList: React.FC<RoomListProps> = ({
           <RoomJoinModal
             loading={loading}
             joinCode={joinCode}
-            setJoinCode={setJoinCode}
-            onClose={() => setIsJoinModalOpen(false)}
+            setJoinCode={(value) => {
+              setJoinCode(value);
+              setJoinError(null);
+            }}
+            error={joinError}
+            onClose={() => {
+              setIsJoinModalOpen(false);
+              setJoinError(null);
+            }}
             onSubmit={handleJoinRoom}
           />
         )}

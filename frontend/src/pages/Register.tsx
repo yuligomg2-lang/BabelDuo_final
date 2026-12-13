@@ -92,15 +92,20 @@ function Register() {
       setTimeout(() => {
         navigate("/login");
       }, 2000);
-    } catch (err: any) {
-      if (err.code === "auth/email-already-in-use") {
+    } catch (err: unknown) {
+      const errorCode =
+        typeof err === "object" && err !== null && "code" in err
+          ? String(err.code)
+          : "";
+
+      if (errorCode === "auth/email-already-in-use") {
         setError("Este correo electrónico ya está registrado.");
-      } else if (err.code === "auth/weak-password") {
+      } else if (errorCode === "auth/weak-password") {
         setError("La contraseña debe tener al menos 6 caracteres.");
-      } else if (err.code === "auth/invalid-email") {
+      } else if (errorCode === "auth/invalid-email") {
         setError("El correo electrónico no es válido.");
       } else {
-        setError(err.message || "Error al registrar la cuenta.");
+        setError("No fue posible registrar la cuenta. Inténtalo de nuevo.");
       }
     } finally {
       setLoading(false);

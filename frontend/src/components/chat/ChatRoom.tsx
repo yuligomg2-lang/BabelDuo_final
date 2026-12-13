@@ -27,6 +27,68 @@ interface ChatRoomProps {
   >;
 }
 
+const getPendingMessagesKey = (userId: string): string => {
+  return `babel_duo_pending_messages_${userId}`;
+};
+
+// Recuperar mensajes pendientes del usuario
+const getPendingMessages = (userId: string): Message[] => {
+  try {
+    const storedMessages = localStorage.getItem(getPendingMessagesKey(userId));
+
+    if (!storedMessages) {
+      return [];
+    }
+
+    return JSON.parse(storedMessages) as Message[];
+  } catch (error) {
+    console.error("Error al recuperar mensajes pendientes:", error);
+    return [];
+  }
+};
+
+// Guardar un mensaje pendiente
+const savePendingMessage = (message: Message): void => {
+  try {
+    const pendingMessages = getPendingMessages(message.senderId);
+
+    const messageExists = pendingMessages.some(
+      (item) => item.id === message.id,
+    );
+
+    if (!messageExists) {
+      pendingMessages.push(message);
+    }
+
+    localStorage.setItem(
+      getPendingMessagesKey(message.senderId),
+      JSON.stringify(pendingMessages),
+    );
+  } catch (error) {
+    console.error("Error al guardar el mensaje pendiente:", error);
+    throw error;
+  }
+};
+
+// Eliminar un mensaje después de confirmar su envío
+const deletePendingMessage = (userId: string, messageId: string): void => {
+  try {
+    const pendingMessages = getPendingMessages(userId);
+
+    const updatedMessages = pendingMessages.filter(
+      (item) => item.id !== messageId,
+    );
+
+    localStorage.setItem(
+      getPendingMessagesKey(userId),
+      JSON.stringify(updatedMessages),
+    );
+  } catch (error) {
+    console.error("Error al eliminar el mensaje pendiente:", error);
+    throw error;
+  }
+};
+
 export const ChatRoom = ({
   room,
   user,
@@ -49,6 +111,7 @@ export const ChatRoom = ({
   const [loadingAction, setLoadingAction] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   const handleTourAction = useCallback(
     (action: "open-share" | "close-share") => {
@@ -90,6 +153,138 @@ export const ChatRoom = ({
 
   // Estado para controlar las traducciones
   const translatingMessagesRef = useRef<Set<string>>(new Set());
+
+  // Control de mensajes pendientes de envío
+  const pendingMessagesRef = useRef<Set<string>>(new Set());
+
+  // Id de la sala actual
+  const roomId = room.id;
+
+  // Enviar un mensaje pendiente al backend
+  const sendPendingMessage = useCallback(
+    async (message: Message) => {
+      if (pendingMessagesRef.current.has(message.id)) return;
+
+      pendingMessagesRef.current.add(message.id);
+
+      try {
+        const response = await fetch(`${API_URL}/api/messages`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            roomId: message.roomId,
+            senderId: message.senderId,
+            clientMessageId: message.clientMessageId,
+            senderName: message.senderName,
+            senderLanguage: message.senderLanguage,
+            text: message.text,
+            translations: {},
+          }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.message || "No se pudo enviar el mensaje.");
+        }
+
+        // Confirmar el mensaje recibido del servidor
+        const createdMessage: Message = {
+          ...data.data,
+          clientMessageId: message.clientMessageId,
+          status: "sent",
+        };
+
+        // Reemplazar el mensaje provisional por el confirmado
+        setMessages((previousMessages) =>
+          previousMessages.map((item) =>
+            item.id === message.id ||
+            item.clientMessageId === message.clientMessageId
+              ? createdMessage
+              : item,
+          ),
+        );
+
+        // Eliminar el mensaje del almacenamiento local
+        try {
+          deletePendingMessage(message.senderId, message.id);
+        } catch (storageError) {
+          console.error(
+            "El mensaje fue enviado, pero no se pudo limpiar el almacenamiento local:",
+            storageError,
+          );
+        }
+
+        // Informar a los demás usuarios de la sala
+        socket.emit("send-message", createdMessage);
+
+        window.dispatchEvent(
+          new CustomEvent("babelduo-message-sent", {
+            detail: createdMessage,
+          }),
+        );
+      } catch (error) {
+        console.error("Error al enviar el mensaje pendiente:", error);
+
+        setMessages((previousMessages) =>
+          previousMessages.map((item) =>
+            item.id === message.id ? { ...item, status: "error" } : item,
+          ),
+        );
+      } finally {
+        pendingMessagesRef.current.delete(message.id);
+      }
+    },
+    [setMessages],
+  );
+
+  // Reintentar el envío de mensajes pendientes al entrar a la sala
+  useEffect(() => {
+    if (!isOnline || !roomId) {
+      return;
+    }
+
+    const pendingMessages = getPendingMessages(user.id);
+
+    pendingMessages.forEach((message) => {
+      if (message.roomId === roomId) {
+        void sendPendingMessage(message);
+      }
+    });
+  }, [isOnline, roomId, user.id, sendPendingMessage]);
+
+  // Detectar cambios en la conexión a Internet
+  useEffect(() => {
+    const handleOnline = () => {
+      setIsOnline(true);
+      console.log("Conexión a Internet restablecida.");
+
+      // Recuperar los mensajes pendientes del usuario
+      const pendingMessages = getPendingMessages(user.id);
+
+      // Reintentar el envío de los mensajes de esta sala
+      pendingMessages.forEach((message) => {
+        if (message.roomId === roomId) {
+          void sendPendingMessage(message);
+        }
+      });
+    };
+
+    const handleOffline = () => {
+      setIsOnline(false);
+      console.log("Se perdió la conexión a Internet.");
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [user.id, roomId, sendPendingMessage]);
 
   // Miembros de la sala
   const [roomMembers, setRoomMembers] = useState<UserProfile[]>([]);
@@ -156,8 +351,6 @@ export const ChatRoom = ({
     loadRoomMembers();
   }, [room.id]);
 
-  // Id de la sala actual
-  const roomId = room.id;
   // Verifica si el usuario autenticado es el creador de la sala
   const isOwner = room.createdBy === user.id;
 
@@ -252,20 +445,57 @@ export const ChatRoom = ({
   }, [setTypingUsers]);
 
   /**
-   * Obtiene la informacion de los mensajes enviados
+   * Obtiene la información de los mensajes enviados
    */
   useEffect(() => {
     const loadMessages = async () => {
       try {
         const response = await fetch(`${API_URL}/api/messages/${roomId}`);
-
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(data.message || "No se pudieron cargar los mensajes");
+          throw new Error("Error al cargar los mensajes.");
         }
 
-        setMessages(data);
+        // Obtener los mensajes pendientes del usuario
+        const localPendingMessages = getPendingMessages(user.id);
+
+        // Conservar únicamente los mensajes de esta sala
+        const roomPendingMessages = localPendingMessages.filter(
+          (message) => message.roomId === roomId,
+        );
+
+        // Combinar el historial del servidor con los mensajes pendientes
+        const combinedMessages: Message[] = [...data];
+
+        // Revisar los mensajes pendientes almacenados localmente
+        roomPendingMessages.forEach((pendingMessage) => {
+          const savedMessage = combinedMessages.find(
+            (message) =>
+              message.clientMessageId &&
+              message.clientMessageId === pendingMessage.clientMessageId,
+          );
+
+          if (savedMessage) {
+            // El servidor ya tiene el mensaje: eliminar la copia pendiente
+            try {
+              deletePendingMessage(user.id, pendingMessage.id);
+            } catch (error) {
+              console.error(
+                "No se pudo limpiar el mensaje pendiente sincronizado:",
+                error,
+              );
+            }
+
+            return;
+          }
+
+          // Si todavía no está en el servidor, conservarlo en el chat
+          combinedMessages.push(pendingMessage);
+        });
+
+        // Actualizar el historial una sola vez
+        setMessages(combinedMessages);
       } catch (error) {
         console.error("Error al cargar mensajes:", error);
       }
@@ -274,7 +504,7 @@ export const ChatRoom = ({
     if (roomId) {
       loadMessages();
     }
-  }, [roomId, setMessages]);
+  }, [roomId, user.id, setMessages]);
 
   // Escuchar y solicitar la lista de usuarios conectados
   useEffect(() => {
@@ -350,96 +580,85 @@ export const ChatRoom = ({
    * Maneja el envío de mensajes en
    * tiempo real mediante Socket.io.
    */
+
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!inputText.trim() || !roomId) return;
+    const text = inputText.trim();
 
-    // Detener indicador de escritura inmediatamente
+    if (!text || !roomId) return;
+
+    // Detener indicador de escritura
     socket.emit("stop-typing", {
       roomId,
       userId: user.id,
     });
 
+    // Detectar el idioma del mensaje
+    let senderLanguage = user.language || "es";
+
     try {
-      // 1. Detectar el idioma real del mensaje
-      let senderLanguage = user.language || "es";
+      const detectedLanguage = await detectMessageLanguage(text);
 
-      try {
-        const detectedLanguage = await detectMessageLanguage(inputText.trim());
-
-        if (detectedLanguage) {
-          senderLanguage = detectedLanguage;
-        }
-      } catch (detectionError) {
-        console.warn(
-          "No se pudo detectar el idioma. Se utilizará el idioma preferido del usuario:",
-          detectionError,
-        );
+      if (detectedLanguage) {
+        senderLanguage = detectedLanguage;
       }
-
-      console.log("Idioma detectado para el mensaje:", senderLanguage);
-
-      // 2. Crear y guardar el mensaje en el backend
-      const response = await fetch(`${API_URL}/api/messages`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          roomId,
-          senderId: user.id,
-          senderName: user.displayName,
-          senderLanguage,
-          text: inputText.trim(),
-          translations: {},
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "No se pudo crear el mensaje");
-      }
-
-      // 3. Obtener el mensaje creado
-      const createdMessage = data.data;
-
-      console.log("Idioma detectado antes de guardar:", senderLanguage);
-      console.log(
-        "Idioma guardado por el backend:",
-        createdMessage.senderLanguage,
-      );
-      console.log("Mensaje completo:", createdMessage);
-
-      // 4. Mostrar inmediatamente el mensaje al emisor
-      setMessages((prev) => [...prev, createdMessage]);
-
-      // 5. Enviar el mensaje a los demás usuarios de la sala
-      socket.emit("send-message", createdMessage);
-
-      // 6. Limpiar el input
-      setInputText("");
-
-      window.dispatchEvent(
-        new CustomEvent("babelduo-message-sent", {
-          detail: createdMessage,
-        }),
-      );
-
-      console.log("Mensaje creado:", createdMessage);
-    } catch (error) {
-      console.error("Error al enviar el mensaje:", error);
-
-      setError(
-        error instanceof Error ? error.message : "No se pudo enviar el mensaje",
+    } catch (detectionError) {
+      console.warn(
+        "No se pudo detectar el idioma. Se utilizará el idioma preferido del usuario:",
+        detectionError,
       );
     }
-  };
 
-  // const handleShare = () => {
-  //   setIsShareModalOpen(true);
-  // };
+    // Generar un identificador único para el mensaje
+    const clientMessageId = crypto.randomUUID();
+
+    // Crear un mensaje provisional en el chat
+    const pendingMessage: Message = {
+      id: clientMessageId,
+      clientMessageId: clientMessageId,
+      roomId,
+      senderId: user.id,
+      senderName: user.displayName,
+      senderLanguage,
+      text,
+      translations: {},
+      createdAt: new Date().toISOString(),
+      readBy: [user.id],
+      status: "pending",
+    };
+
+    // Guardar el mensaje en el almacenamiento local
+    try {
+      savePendingMessage(pendingMessage);
+    } catch (error) {
+      console.error("No se pudo guardar el mensaje pendiente:", error);
+
+      setError(
+        "No se pudo guardar el mensaje. Comprueba el almacenamiento del navegador e inténtalo nuevamente.",
+      );
+
+      return;
+    }
+    // Mostrar inmediatamente el mensaje
+    setMessages((previousMessages) => [...previousMessages, pendingMessage]);
+
+    // Limpiar el campo de escritura
+    setInputText("");
+
+    window.dispatchEvent(
+      new CustomEvent("babelduo-message-sent", {
+        detail: pendingMessage,
+      }),
+    );
+
+    // Intentar enviarlo al servidor si hay conexión
+    if (navigator.onLine) {
+      await sendPendingMessage(pendingMessage);
+    } else {
+      console.log("Mensaje guardado temporalmente. No hay conexión.");
+    }
+  };
 
   const startRecording = async () => {
     const isInIframe = window.self !== window.top;
@@ -838,6 +1057,11 @@ export const ChatRoom = ({
 
   const getTranslation = useCallback(
     async (message: Message) => {
+      // No traducir mensajes que todavía no han sido enviados
+      if (message.status === "pending" || message.status === "error") {
+        return;
+      }
+
       const sourceLanguage = message.senderLanguage || "es";
       const targetLanguage = user.language || "es";
 
@@ -862,6 +1086,13 @@ export const ChatRoom = ({
           sourceLanguage,
           targetLanguage,
         );
+
+        console.log("========== TRADUCCIÓN GENERADA ==========");
+        console.log("Mensaje original:", message.text);
+        console.log("Idioma de origen:", sourceLanguage);
+        console.log("Idioma de destino:", targetLanguage);
+        console.log("Texto traducido:", translatedText);
+        console.log("=========================================");
 
         // Guardar la traducción en el backend
         const response = await fetch(
@@ -921,7 +1152,11 @@ export const ChatRoom = ({
       setMessages((previousMessages) => {
         // Evitar agregar el mismo mensaje dos veces
         const alreadyExists = previousMessages.some(
-          (item) => item.id === message.id,
+          (item) =>
+            item.id === message.id ||
+            (item.clientMessageId &&
+              message.clientMessageId &&
+              item.clientMessageId === message.clientMessageId),
         );
 
         if (alreadyExists) {
@@ -1070,6 +1305,7 @@ export const ChatRoom = ({
             loadingAction={loadingAction}
             onTyping={handleTyping}
             onStopTyping={handleStopTyping}
+            isOnline={isOnline}
             isRecording={isRecording}
             recordDuration={recordDuration}
             startRecording={startRecording}

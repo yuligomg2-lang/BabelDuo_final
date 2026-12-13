@@ -2,18 +2,75 @@ import type React from "react";
 import type { Message, UserProfile } from "../../types";
 import { motion } from "motion/react";
 import { getFlag } from "../../helpers/roomHelpers";
-import { CheckCheck, Globe, Loader2, Mic, Play, Volume2 } from "lucide-react";
-import { useState } from "react";
+import {
+  Check,
+  CheckCheck,
+  Globe,
+  Loader2,
+  Mic,
+  Play,
+  Pause,
+  Volume2,
+  AlertCircle,
+  Clock,
+} from "lucide-react";
+import { useRef, useState } from "react";
 
 interface MessageItemProps {
-  message: Message; // Información del mensaje que se va a mostrar
-  user: UserProfile; // Usuario autenticado, utilizado para saber si el mensaje es propio
+  message: Message;
+  user: UserProfile;
   roomMembers: UserProfile[];
-  handleSpeak: (text: string, messageId: string) => void; // Función para reproducir el mensaje mediante síntesis de voz
-  getTranslation: (message: Message) => void; // Función para traducir un mensaje al idioma del usuario
-  isTTSLoading: string | null; // Identificador del mensaje cuya síntesis de voz está cargando
-  ttsReadyMap: Record<string, string>; // // Almacena la URL (blob) del audio generado para cada mensaje
+  handleSpeak: (text: string, messageId: string) => void;
+  getTranslation: (message: Message) => void;
+  isTTSLoading: string | null;
+  ttsReadyMap: Record<string, string>;
 }
+
+// Convierte los segundos en formato minutos:segundos
+const formatAudioTime = (seconds: number) => {
+  if (!Number.isFinite(seconds)) {
+    return "0:00";
+  }
+
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = Math.floor(seconds % 60);
+
+  return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+};
+
+// Colores para identificar visualmente a cada participante
+const userColors = [
+  "#1A9C78",
+  "#D06A32",
+  "#8E5BC2",
+  "#2878B5",
+  "#C04F75",
+  "#9A8730",
+  "#347E8C",
+  "#B05D9E",
+];
+
+// Asigna un color estable según el identificador del usuario
+const getSenderColor = (senderId: string) => {
+  const id = String(senderId);
+
+  let hash = 0;
+
+  for (let i = 0; i < id.length; i++) {
+    hash = id.charCodeAt(i) + ((hash << 5) - hash);
+  }
+
+  const index = Math.abs(hash) % userColors.length;
+
+  return userColors[index];
+};
+
+// Primera letra de cada palabra en mayúscula
+const formatDisplayName = (name: string) => {
+  return String(name || "")
+    .toLocaleLowerCase("es")
+    .replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase("es"));
+};
 
 const MessageItem: React.FC<MessageItemProps> = ({
   message,
@@ -24,11 +81,19 @@ const MessageItem: React.FC<MessageItemProps> = ({
   isTTSLoading,
   ttsReadyMap,
 }) => {
-  // Determina si el mensaje fue enviado por el usuario autenticado
-
   const isMe = String(message.senderId) === String(user.id);
 
+  const senderColor = getSenderColor(message.senderId);
+
+  const senderLabel = isMe ? "Tú" : formatDisplayName(message.senderName);
+
   const [isTranslationVisible, setIsTranslationVisible] = useState(true);
+
+  // Referencia y estados del reproductor de audio
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+  const [audioCurrentTime, setAudioCurrentTime] = useState(0);
+  const [audioDuration, setAudioDuration] = useState(0);
 
   const readers = (message.readBy ?? []).map((reader: any) =>
     String(
@@ -55,8 +120,66 @@ const MessageItem: React.FC<MessageItemProps> = ({
 
   const needsTranslation = sourceLanguage !== targetLanguage;
 
+  // Reproduce o pausa el mensaje de voz
+  const toggleAudioPlayback = async () => {
+    const audio = audioRef.current;
+
+    if (!audio) return;
+
+    if (audio.paused) {
+      try {
+        await audio.play();
+      } catch (error) {
+        console.error("No se pudo reproducir el audio:", error);
+        setIsAudioPlaying(false);
+      }
+    } else {
+      audio.pause();
+    }
+  };
+
+  // Actualiza el tiempo de reproducción
+  const handleAudioTimeUpdate = () => {
+    if (audioRef.current) {
+      setAudioCurrentTime(audioRef.current.currentTime);
+    }
+  };
+
+  // Obtiene la duración del audio
+  const handleAudioLoaded = () => {
+    if (audioRef.current) {
+      setAudioDuration(audioRef.current.duration);
+    }
+  };
+
+  // Reinicia el reproductor cuando termina la grabación
+  const handleAudioEnded = () => {
+    setIsAudioPlaying(false);
+    setAudioCurrentTime(0);
+
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+    }
+  };
+
+  // Progreso de reproducción
+  const audioProgress =
+    audioDuration > 0
+      ? Math.min((audioCurrentTime / audioDuration) * 100, 100)
+      : 0;
+
+  // Onda visual decorativa del reproductor
+  const audioWaveform = [
+    8, 14, 20, 12, 26, 17, 10, 23, 30, 16, 12, 25, 19, 9, 28, 17, 22, 12, 30,
+    19, 10, 24, 15, 28, 12, 20, 31, 16, 9, 23, 18, 27,
+  ];
+
   return (
     <motion.div
+      data-testid="message-item"
+      data-message-id={message.id || (message as any)._id}
+      data-source-language={sourceLanguage}
+      data-target-language={targetLanguage}
       initial={{ opacity: 0, scale: 0.98 }}
       animate={{ opacity: 1, scale: 1 }}
       className={`flex flex-col ${isMe ? "items-end" : "items-start"}`}
@@ -68,13 +191,15 @@ const MessageItem: React.FC<MessageItemProps> = ({
         }`}
         style={{ minWidth: "110px" }}
       >
-        {/* Encabezado del mensaje (remitente e idioma) */}
+        {/* Encabezado del mensaje */}
         <div className="flex items-center justify-between gap-6 mb-1 font-medium select-none">
           <span
-            className={`text-[10px] font-black uppercase tracking-wider ${isMe ? "text-[#005c4b]" : "text-[#0a3d70]"}`}
+            className="text-[12px] font-black tracking-normal"
+            style={{ color: senderColor }}
           >
-            {isMe ? "Tú" : message.senderName}
+            {senderLabel}
           </span>
+
           <span className="text-xs shrink-0">
             {getFlag(message.senderLanguage || "es")}
           </span>
@@ -82,30 +207,96 @@ const MessageItem: React.FC<MessageItemProps> = ({
 
         {/* Contenido principal del mensaje */}
         {(!message.audioData || message.isAudioTranscription) && (
-          <p className="text-[13px] font-medium leading-relaxed text-gray-800 pr-5 break-words">
+          <p
+            data-testid="original-message"
+            className="text-[13px] font-medium leading-relaxed text-gray-800 pr-5 break-words"
+          >
             {message.text}
           </p>
         )}
 
-        {/* Reproductor de mensajes de voz */}
+        {/* Reproductor personalizado de mensajes de voz */}
         {message.audioData && (
-          <div className="mt-2.5 min-w-[220px] max-w-full">
-            <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-[#0a3d70]">
-              <Mic className="w-4 h-4" />
-              <span>Mensaje de voz</span>
-            </div>
-
+          <div
+            className={`mt-2.5 min-w-[220px] max-w-full p-3 rounded-xl ${
+              isMe ? "bg-white/70" : "bg-[#F5F9FA]"
+            }`}
+          >
             <audio
-              controls
-              preload="metadata"
+              ref={audioRef}
               src={message.audioData}
-              className="w-full max-w-[280px] h-10"
+              preload="metadata"
+              className="hidden"
+              onLoadedMetadata={handleAudioLoaded}
+              onTimeUpdate={handleAudioTimeUpdate}
+              onPlay={() => setIsAudioPlaying(true)}
+              onPause={() => setIsAudioPlaying(false)}
+              onEnded={handleAudioEnded}
               onError={() => {
-                console.error("No se pudo reproducir el audio:", message.id);
+                console.error(
+                  "No se pudo reproducir el audio:",
+                  message.id || (message as any)._id,
+                );
+                setIsAudioPlaying(false);
               }}
             >
               Tu navegador no puede reproducir este audio.
             </audio>
+
+            <div className="flex items-center gap-3">
+              {/* Botón de reproducción */}
+              <button
+                type="button"
+                onClick={toggleAudioPlayback}
+                aria-label={
+                  isAudioPlaying
+                    ? "Pausar mensaje de voz"
+                    : "Reproducir mensaje de voz"
+                }
+                className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full bg-[#245B70] text-white hover:bg-[#174A5B] transition-colors shadow-sm"
+              >
+                {isAudioPlaying ? (
+                  <Pause size={17} fill="currentColor" />
+                ) : (
+                  <Play size={17} fill="currentColor" className="ml-0.5" />
+                )}
+              </button>
+
+              {/* Onda de audio y duración */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-[10px] font-semibold text-[#54656F]">
+                    Mensaje de voz
+                  </span>
+
+                  <span className="text-[10px] font-medium text-[#64748B] tabular-nums">
+                    {formatAudioTime(audioCurrentTime)} /{" "}
+                    {formatAudioTime(audioDuration)}
+                  </span>
+                </div>
+
+                {/* Representación visual de la onda */}
+                <div className="h-8 flex items-center justify-between gap-[2px] overflow-hidden">
+                  {audioWaveform.map((height, index) => {
+                    const isPlayed =
+                      (index / audioWaveform.length) * 100 <= audioProgress;
+
+                    return (
+                      <div
+                        key={index}
+                        className={`flex-1 min-w-[2px] rounded-full transition-colors duration-150 ${
+                          isPlayed ? "bg-[#245B70]" : "bg-[#A9BAC1]"
+                        }`}
+                        style={{ height: `${height}px` }}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Icono de micrófono */}
+              <Mic size={16} className="shrink-0 text-[#64748B]" />
+            </div>
           </div>
         )}
 
@@ -120,6 +311,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
         {/* Botón para escuchar el mensaje mediante síntesis de voz */}
         <div className="flex items-center gap-2 mt-2">
           <button
+            type="button"
             onClick={() =>
               handleSpeak(message.text, message.id || (message as any)._id)
             }
@@ -136,13 +328,14 @@ const MessageItem: React.FC<MessageItemProps> = ({
             ) : (
               <Volume2 className="w-3 h-3 text-gray-500" />
             )}
+
             {ttsReadyMap[message.id || (message as any)._id]
               ? "Reproducir"
               : "Escuchar"}
           </button>
         </div>
 
-        {/* Traducción del mensaje al idioma del usuario */}
+        {/* Traducción del mensaje */}
         {translation && translation !== message.text && needsTranslation && (
           <div className="mt-2.5 pt-2.5 border-t border-gray-200/60 text-left">
             {isTranslationVisible ? (
@@ -154,6 +347,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
                   </div>
 
                   <button
+                    type="button"
                     onClick={() =>
                       handleSpeak(
                         translation,
@@ -183,7 +377,11 @@ const MessageItem: React.FC<MessageItemProps> = ({
                   </button>
                 </div>
 
-                <p className="text-[13px] italic text-gray-700 leading-relaxed pr-2 break-words font-medium">
+                <p
+                  data-testid="translated-message"
+                  data-target-language={targetLanguage}
+                  className="text-[13px] italic text-gray-700 leading-relaxed pr-2 break-words font-medium"
+                >
                   {translation}
                 </p>
 
@@ -197,6 +395,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
               </>
             ) : (
               <button
+                data-testid="show-translation"
                 type="button"
                 onClick={() => setIsTranslationVisible(true)}
                 className="text-[10px] text-[#0a3d70] hover:underline font-bold"
@@ -207,7 +406,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
           </div>
         )}
 
-        {/* Hora de envío y confirmación de lectura */}
+        {/* Hora de envío y estado del mensaje */}
         <div className="text-[9px] text-gray-400 font-medium float-right mt-1 ml-4 select-none flex items-center gap-1">
           {new Date(message.createdAt).toLocaleTimeString([], {
             hour: "2-digit",
@@ -216,34 +415,40 @@ const MessageItem: React.FC<MessageItemProps> = ({
 
           {isMe && (
             <div className="flex items-center">
-              {readers.length > 0 ? (
-                /* 
-                  Si al menos una persona ya lo leyó, se muestra el doble check (✓✓).
-                  Se pintará de verde si lo leyeron TODOS (isRead), de lo contrario se queda gris.
-                */
+              {message.status === "pending" ? (
+                <Clock className="w-3.5 h-3.5 text-gray-400" />
+              ) : message.status === "error" ? (
+                <AlertCircle className="w-3.5 h-3.5 text-red-500" />
+              ) : message.status === "sent" ? (
+                readers.length > 0 ? (
+                  <CheckCheck
+                    className={`w-3.5 h-3.5 ${
+                      isRead ? "text-green-600" : "text-gray-400"
+                    }`}
+                  />
+                ) : (
+                  <Check className="w-3.5 h-3.5 text-gray-400" />
+                )
+              ) : readers.length > 0 ? (
                 <CheckCheck
                   className={`w-3.5 h-3.5 ${
                     isRead ? "text-green-600" : "text-gray-400"
                   }`}
                 />
               ) : (
-                /* 
-                  Un check simple: El mensaje se envió pero absolutamente nadie en la sala 
-                  lo ha abierto todavía. Puedes usar un span de texto o el icono <Check /> de lucide.
-                */
-                <span className="text-gray-400 text-[11px] leading-none select-none font-medium px-0.5">
-                  ✓
-                </span>
+                <Check className="w-3.5 h-3.5 text-gray-400" />
               )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Acción para traducir el mensaje cuando aún no existe traducción */}
+      {/* Acción para traducir el mensaje */}
       {!translation && needsTranslation && (
         <div className="mt-1 ml-2 text-[10px] text-gray-400 select-none">
           <button
+            data-testid="translate-message"
+            type="button"
             onClick={() => getTranslation(message)}
             className="text-[#0a3d70] hover:underline font-bold"
           >

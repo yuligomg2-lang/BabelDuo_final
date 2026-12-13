@@ -33,6 +33,7 @@ export interface Room {
 
 export interface Message {
   id: string;
+  clientMessageId?: string;
   roomId: string;
   senderId: string;
   senderName: string;
@@ -43,6 +44,7 @@ export interface Message {
   readBy?: string[]; // userId
   audioData?: string; // base64 audio
   isAudioTranscription?: boolean;
+  status?: "pending" | "sent" | "error";
 }
 
 export const LANGUAGES = [

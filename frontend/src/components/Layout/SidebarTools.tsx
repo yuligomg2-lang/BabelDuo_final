@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { BookOpen, UserRoundPen } from "lucide-react";
 
 interface SidebarToolsProps {
@@ -9,30 +10,65 @@ export default function SidebarTools({
   onStartTour,
   onOpenProfile,
 }: SidebarToolsProps) {
+  const [activeTool, setActiveTool] = useState<string | null>(null);
+
+  const handleOpenTour = () => {
+    setActiveTool("tour");
+    onStartTour();
+  };
+
+  const handleOpenProfile = () => {
+    setActiveTool("profile");
+    onOpenProfile();
+  };
+
   return (
-    <aside className="w-16 h-screen shrink-0 bg-[#E8EEF4] border-r border-[#D5DEE8] flex flex-col items-center py-5 gap-4">
-      {/* Acceso al tutorial */}
+    <aside
+      className="w-full md:w-16 h-16 md:h-screen shrink-0
+      bg-white border-t md:border-t-0 md:border-r border-[#E5E5E5]
+      flex flex-row md:flex-col items-center
+      justify-around md:justify-start
+      py-2 md:py-5 px-4 md:px-0 gap-3"
+    >
+      {/* Tutorial */}
       <button
         type="button"
         data-tour="sidebar-tour"
-        onClick={onStartTour}
+        onClick={handleOpenTour}
         title="Tutorial guiado"
         aria-label="Abrir tutorial guiado"
-        className="w-11 h-11 flex items-center justify-center rounded-xl text-[#0A3D70] hover:bg-[#D5E2EF] hover:text-[#082A4D] transition-all duration-200"
+        aria-pressed={activeTool === "tour"}
+        className={`w-10 h-10 shrink-0 flex items-center justify-center
+          rounded-lg transition-all duration-200
+          ${
+            activeTool === "tour"
+              ? "bg-[#F0F0F0] text-[#171717]"
+              : "text-[#555555] hover:bg-[#F5F5F5] hover:text-[#171717]"
+          }`}
       >
-        <BookOpen size={21} strokeWidth={2} />
+        <BookOpen size={19} strokeWidth={activeTool === "tour" ? 2.3 : 1.8} />
       </button>
 
-      {/* Acceso a la configuración del perfil */}
+      {/* Perfil */}
       <button
         type="button"
         data-tour="sidebar-profile"
-        onClick={onOpenProfile}
+        onClick={handleOpenProfile}
         title="Actualizar perfil"
         aria-label="Abrir configuración del perfil"
-        className="w-11 h-11 flex items-center justify-center rounded-xl text-[#0A3D70] hover:bg-[#D5E2EF] hover:text-[#082A4D] transition-all duration-200"
+        aria-pressed={activeTool === "profile"}
+        className={`w-10 h-10 shrink-0 flex items-center justify-center
+          rounded-lg transition-all duration-200
+          ${
+            activeTool === "profile"
+              ? "bg-[#F0F0F0] text-[#171717]"
+              : "text-[#555555] hover:bg-[#F5F5F5] hover:text-[#171717]"
+          }`}
       >
-        <UserRoundPen size={21} strokeWidth={2} />
+        <UserRoundPen
+          size={19}
+          strokeWidth={activeTool === "profile" ? 2.3 : 1.8}
+        />
       </button>
     </aside>
   );

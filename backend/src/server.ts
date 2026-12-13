@@ -46,6 +46,19 @@ const onlineUsers = new Map<
 // Salas y usuarios asociados a cada conexión Socket.IO
 const socketPresence = new Map<string, Map<string, string>>();
 
+const logConcurrency = (event: string, roomId?: string) => {
+  console.log("📊 MÉTRICAS DE CONCURRENCIA", {
+    event,
+    timestamp: new Date().toISOString(),
+    activeSocketConnections: io.engine.clientsCount,
+    roomId: roomId ?? null,
+    roomConnections: roomId
+      ? (io.sockets.adapter.rooms.get(roomId)?.size ?? 0)
+      : null,
+    uniqueUsersInRoom: roomId ? (onlineUsers.get(roomId)?.size ?? 0) : null,
+  });
+};
+
 // Enviar la lista actualizada de usuarios conectados a una sala
 const emitOnlineUsers = (roomId: string) => {
   const users = onlineUsers.get(roomId);
@@ -78,6 +91,7 @@ app.get("/", (req, res) => {
 // Socket.IO
 io.on("connection", (socket) => {
   console.log("🔌 Usuario conectado:", socket.id);
+  logConcurrency("connection");
 
   // El usuario se une a una sala
   socket.on("join-room", ({ roomId, userId, userName }) => {
@@ -117,6 +131,7 @@ io.on("connection", (socket) => {
 
     // Actualizar la lista para todos los participantes
     emitOnlineUsers(roomId);
+    logConcurrency("join-room", roomId);
   });
 
   // Enviar la lista actual de usuarios conectados
@@ -168,6 +183,7 @@ io.on("connection", (socket) => {
 
     if (socketRooms?.size === 0) {
       socketPresence.delete(socket.id);
+      logConcurrency("disconnect");
     }
 
     // Eliminar el registro de la sala si quedó vacía
@@ -179,6 +195,9 @@ io.on("connection", (socket) => {
 
     // Informar a los demás participantes
     emitOnlineUsers(roomId);
+
+    // Registrar las métricas de concurrencia
+    logConcurrency("leave-room", roomId);
   });
 
   // El usuario envía un mensaje
@@ -208,6 +227,8 @@ io.on("connection", (socket) => {
 
     // Obtener las salas asociadas a esta conexión
     const socketRooms = socketPresence.get(socket.id);
+
+    logConcurrency("disconnect");
 
     if (!socketRooms) return;
 

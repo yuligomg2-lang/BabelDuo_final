@@ -33,6 +33,7 @@ export const getMessagesByRoom = async (req: Request, res: Response) => {
       id: message._id.toString(),
       roomId: message.roomId.toString(),
       senderId: message.senderId.toString(),
+      clientMessageId: message.clientMessageId,
       senderName: message.senderName,
       senderLanguage: message.senderLanguage,
       text: message.text,
@@ -61,6 +62,7 @@ export const createMessage = async (req: Request, res: Response) => {
     const {
       roomId,
       senderId,
+      clientMessageId,
       senderName,
       senderLanguage,
       text,
@@ -116,10 +118,40 @@ export const createMessage = async (req: Request, res: Response) => {
       });
     }
 
+    // Comprobar si el mensaje ya fue registrado
+    if (clientMessageId) {
+      const existingMessage = await Message.findOne({
+        senderId,
+        clientMessageId,
+      });
+
+      if (existingMessage) {
+        const formattedMessage = {
+          id: existingMessage._id.toString(),
+          roomId: existingMessage.roomId.toString(),
+          senderId: existingMessage.senderId.toString(),
+          senderName: existingMessage.senderName,
+          senderLanguage: existingMessage.senderLanguage,
+          text: existingMessage.text,
+          translations: Object.fromEntries(existingMessage.translations),
+          createdAt: existingMessage.createdAt.toISOString(),
+          readBy: existingMessage.readBy.map((userId) => userId.toString()),
+          audioData: existingMessage.audioData,
+          isAudioTranscription: existingMessage.isAudioTranscription,
+        };
+
+        return res.status(200).json({
+          message: "El mensaje ya había sido registrado.",
+          data: formattedMessage,
+        });
+      }
+    }
+
     // Crear el mensaje
     const newMessage = await Message.create({
       roomId,
       senderId,
+      clientMessageId,
       senderName: senderName.trim(),
       senderLanguage: senderLanguage || "es",
       text: text.trim(),
@@ -134,6 +166,7 @@ export const createMessage = async (req: Request, res: Response) => {
       id: newMessage._id.toString(),
       roomId: newMessage.roomId.toString(),
       senderId: newMessage.senderId.toString(),
+      clientMessageId: newMessage.clientMessageId,
       senderName: newMessage.senderName,
       senderLanguage: newMessage.senderLanguage,
       text: newMessage.text,
@@ -149,11 +182,57 @@ export const createMessage = async (req: Request, res: Response) => {
       message: "mensaje creado correctamente.",
       data: formattedMessage,
     });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Error al crear el mensaje.", error);
+
+    // Comprobar si MongoDB detectó un mensaje duplicado
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === 11000
+    ) {
+      const { senderId, clientMessageId, roomId } = req.body;
+
+      if (senderId && clientMessageId && roomId) {
+        const existingMessage = await Message.findOne({
+          senderId,
+          clientMessageId,
+          roomId,
+        });
+
+        if (existingMessage) {
+          const formattedMessage = {
+            id: existingMessage._id.toString(),
+            roomId: existingMessage.roomId.toString(),
+            senderId: existingMessage.senderId.toString(),
+            clientMessageId: existingMessage.clientMessageId,
+            senderName: existingMessage.senderName,
+            senderLanguage: existingMessage.senderLanguage,
+            text: existingMessage.text,
+            translations: Object.fromEntries(existingMessage.translations),
+            createdAt: existingMessage.createdAt.toISOString(),
+            readBy: existingMessage.readBy.map((userId) => userId.toString()),
+            audioData: existingMessage.audioData,
+            isAudioTranscription: existingMessage.isAudioTranscription,
+          };
+
+          return res.status(200).json({
+            message: "El mensaje ya había sido registrado.",
+            data: formattedMessage,
+          });
+        }
+      }
+    }
+
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : "Error desconocido al crear el mensaje.";
 
     return res.status(500).json({
       message: "Error interno del servidor.",
+      detail: errorMessage,
     });
   }
 };
