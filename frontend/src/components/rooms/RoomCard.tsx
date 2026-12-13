@@ -87,7 +87,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
           <p
-            className={`text-sm font-semibold truncate leading-tight transition-colors ${
+            className={`text-[14px] font-medium truncate leading-tight transition-colors ${
               isActive
                 ? "text-white"
                 : "text-[#334155] group-hover:text-[#245B70]"
@@ -99,7 +99,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             {lastMessage && (
               <span
-                className={`text-[10px] whitespace-nowrap ${
+                className={`text-[11px] whitespace-nowrap ${
                   isActive ? "text-white/80" : "text-[#94A3B8]"
                 }`}
               >
@@ -108,7 +108,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
             )}
 
             <span
-              className={`text-[10px] font-medium whitespace-nowrap px-1.5 py-0.5 rounded-md ${
+              className={`text-[11px] font-medium whitespace-nowrap px-1.5 py-0.5 rounded-md ${
                 isActive
                   ? "bg-[#174A5B] text-white"
                   : "bg-[#F1F5F7] text-[#64748B]"
@@ -121,7 +121,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
         <div className="flex items-center gap-2 mt-1">
           <p
-            className={`text-xs truncate flex-1 min-w-0 ${
+            className={`text-[13px] truncate flex-1 min-w-0 ${
               isActive ? "text-[#EAF1F3]" : "text-[#94A3B8]"
             }`}
           >
@@ -130,7 +130,7 @@ const RoomCard: React.FC<RoomCardProps> = ({
 
           {/* Notificaciones de mensajes sin leer */}
           {unreadCount > 0 && !isActive && (
-            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#245B70] text-white text-[10px] font-semibold flex items-center justify-center shrink-0">
+            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#245B70] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
               {unreadCount > 99 ? "99+" : unreadCount}
             </span>
           )}

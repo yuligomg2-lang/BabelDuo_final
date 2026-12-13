@@ -58,7 +58,7 @@ const RoomDetails: React.FC<RoomDetailsProps> = ({
     >
       {/* Encabezado */}
       <div className="px-5 py-5 bg-[#F5F9FA] border-b border-[#E5EEF1] flex items-center justify-between shrink-0">
-        <span className="text-sm font-semibold text-[#174A5B]">
+        <span className="text-[14px] font-semibold text-[#174A5B]">
           Información de la sala
         </span>
 

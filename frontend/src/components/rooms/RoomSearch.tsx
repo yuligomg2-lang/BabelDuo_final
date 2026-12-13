@@ -27,7 +27,7 @@ const RoomSearch: React.FC<RoomSearchProps> = ({
           placeholder="Buscar salas..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full bg-[#EAF1F3] border border-transparent rounded-xl pl-9 pr-3 py-3 text-sm outline-none focus:bg-white focus:border-[#245B70] focus:ring-2 focus:ring-[#245B70]/15 transition-all text-[#174A5B] placeholder-[#8496A0]"
+          className="w-full bg-[#EAF1F3] border border-transparent rounded-xl pl-9 pr-3 py-3 text-[14px] outline-none focus:bg-white focus:border-[#245B70] focus:ring-2 focus:ring-[#245B70]/15 transition-all text-[#174A5B] placeholder-[#8496A0]"
         />
       </div>
 

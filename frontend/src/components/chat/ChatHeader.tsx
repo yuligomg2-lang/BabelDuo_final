@@ -40,7 +40,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
   const [showOnlineUsers, setShowOnlineUsers] = useState(false);
 
   return (
-    <div className="px-4 py-3 bg-[#F5F9FA] border-b border-[#DCE7EB] flex items-center justify-between pointer-events-auto select-none shrink-0">
+    <div className="px-4 py-4 bg-[#F5F9FA] border-b border-[#DCE7EB] flex items-center justify-between pointer-events-auto select-none shrink-0">
       {/* Información de la sala */}
       <div className="flex items-center gap-3 min-w-0">
         {/* Botón para regresar */}
@@ -63,7 +63,7 @@ const ChatHeader: React.FC<ChatHeaderProps> = ({
         <div className="min-w-0">
           <h2
             data-tour="chat-room-name"
-            className="font-semibold text-[#174A5B] leading-tight text-sm flex items-center gap-2 truncate"
+            className="font-semibold text-[#174A5B] leading-tight text-[15px] flex items-center gap-2 truncate"
           >
             <span className="truncate">{room.name}</span>
 

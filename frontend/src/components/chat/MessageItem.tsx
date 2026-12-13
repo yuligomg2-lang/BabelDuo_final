@@ -194,13 +194,13 @@ const MessageItem: React.FC<MessageItemProps> = ({
         {/* Encabezado del mensaje */}
         <div className="flex items-center justify-between gap-6 mb-1 font-medium select-none">
           <span
-            className="text-[12px] font-black tracking-normal"
+            className="text-[13px] font-black tracking-normal"
             style={{ color: senderColor }}
           >
             {senderLabel}
           </span>
 
-          <span className="text-xs shrink-0">
+          <span className="text-sm shrink-0">
             {getFlag(message.senderLanguage || "es")}
           </span>
         </div>
@@ -209,7 +209,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
         {(!message.audioData || message.isAudioTranscription) && (
           <p
             data-testid="original-message"
-            className="text-[13px] font-medium leading-relaxed text-gray-800 pr-5 break-words"
+            className="text-[14px] font-medium leading-relaxed text-gray-800 pr-5 break-words"
           >
             {message.text}
           </p>
@@ -341,7 +341,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
             {isTranslationVisible ? (
               <>
                 <div className="flex items-center gap-2 mb-1">
-                  <div className="flex items-center gap-1 text-[10px] uppercase font-extrabold text-[#ff6000]">
+                  <div className="flex items-center gap-1 text-[11px] uppercase font-extrabold text-[#ff6000]">
                     <Globe className="w-3 h-3" />
                     Traducción ({user.language})
                   </div>
@@ -380,7 +380,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
                 <p
                   data-testid="translated-message"
                   data-target-language={targetLanguage}
-                  className="text-[13px] italic text-gray-700 leading-relaxed pr-2 break-words font-medium"
+                  className="text-[14px] italic text-gray-700 leading-relaxed pr-2 break-words font-medium"
                 >
                   {translation}
                 </p>
@@ -388,7 +388,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsTranslationVisible(false)}
-                  className="mt-2 text-[10px] text-gray-500 hover:text-[#0a3d70] hover:underline font-semibold"
+                  className="mt-2 text-[11px] text-gray-500 hover:text-[#0a3d70] hover:underline font-semibold"
                 >
                   Ocultar traducción
                 </button>
@@ -398,7 +398,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
                 data-testid="show-translation"
                 type="button"
                 onClick={() => setIsTranslationVisible(true)}
-                className="text-[10px] text-[#0a3d70] hover:underline font-bold"
+                className="text-[11px] text-[#0a3d70] hover:underline font-bold"
               >
                 Mostrar traducción
               </button>
@@ -407,7 +407,7 @@ const MessageItem: React.FC<MessageItemProps> = ({
         )}
 
         {/* Hora de envío y estado del mensaje */}
-        <div className="text-[9px] text-gray-400 font-medium float-right mt-1 ml-4 select-none flex items-center gap-1">
+        <div className="text-[11px] text-gray-400 font-medium float-right mt-1 ml-4 select-none flex items-center gap-1">
           {new Date(message.createdAt).toLocaleTimeString([], {
             hour: "2-digit",
             minute: "2-digit",

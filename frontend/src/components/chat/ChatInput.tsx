@@ -106,7 +106,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                     onStopTyping();
                   }
                 }}
-                className="w-full bg-transparent text-[13px] outline-none text-[#174A5B] placeholder-[#94A3B8] disabled:opacity-50"
+                className="w-full bg-transparent text-[15px] outline-none text-[#174A5B] placeholder-[#94A3B8] disabled:opacity-50"
                 placeholder="Escribe un mensaje..."
                 maxLength={1000}
                 disabled={loadingAction}
